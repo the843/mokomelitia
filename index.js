@@ -32,7 +32,8 @@ var fuelburnAmount = 0.1;
 
 var sprFolder = "./assets/";
 var sprBackground = (sprFolder + "background.png");
-var sprPlayer = (sprFolder + "player.png");
+var sprPlayerfalling = (sprFolder + "playerfalling.png");
+var sprPlayerflying = (sprFolder + "playerflaying.png");
 var sprSpaceship1 = (sprFolder + "spaceship1.png");
 var sprSpaceship2 = (sprFolder + "spaceship2.png");
 
@@ -66,6 +67,7 @@ document.addEventListener('keydown', (event) => {
 
 document.addEventListener('keyup', (event) => {
     if (event.code === "Space") {
+        
         sndJet.pause();
         sndJet.currentTime= 0 ;
         
@@ -91,21 +93,24 @@ function drawGameMap() {
 
 //PLAYER //
 class Player {
-    constructor(x, y, width, height , spaceship) {
+    constructor(x, y, width, height , spaceship , playerFalling) {
         this.x = playerMovement.x;
         this.y = y;
         this.width = width; 
         this.height = height;
         this.spaceShip = spaceship ;
+        this.playerFalling = playerFalling;
     }
     
 
     draw() { 
          
-         const playerImage = new Image();
-         playerImage.src = sprPlayer;
+         let playerImage = new Image();
+         
          let spaceShip = new Image();
          let index ;
+         let indexplayer ;
+         
          
          if(this.spaceship){
             index = sprSpaceship1 ;
@@ -115,7 +120,13 @@ class Player {
             index = sprSpaceship2 ;
 
          }
-           
+         if(!this.playerFalling ){
+            indexplayer = sprPlayerfalling;
+         }
+         if(this.playerFalling){
+            indexplayer = sprPlayerflying;
+         }
+        playerImage.src = indexplayer;
          spaceShip.src = index;
          ctx.drawImage(spaceShip, spaceX, spaceY, 80, 80);
          
@@ -128,6 +139,7 @@ class Player {
     animate() {
         ctx.clearRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
         
+        
        
         playerMovement.vy += gravity;
         
@@ -139,8 +151,13 @@ class Player {
             }
         if (isThrusting){
             playerMovement.vy += thrust ;
+            
+            
             Fuel -= fuelburnAmount;
             
+        }
+        else{
+            this.playerFalling = false; 
         }
         if(Fuel.toFixed(0) == 0){
             Fuel = 0;
@@ -155,6 +172,7 @@ class Player {
             
             
             
+            
         }
 
         drawGameMap();
@@ -163,25 +181,16 @@ class Player {
         
         if(spaceX < -200 ){
             spaceX = BOARD_WIDTH;
-             this.spaceship = false ;
-            
+            this.spaceship = false ;
             console.log("reset") ;
             let y = Math.floor((Math.random() * BOARD_HEIGHT /2) + 1);
             let x = Math.floor((Math.random() * BOARD_WIDTH *5) + 1);
             spaceY = y ;
             spaceX = x;
-             
-             
         }
-        
-        
         spaceX += -5 ;
         console.log(spaceX);
         this.draw();
-        
-        
-        
-
         requestAnimationFrame(this.animate.bind(this));
     } 
 }
@@ -224,7 +233,7 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 // GAME UX //
-let player = new Player(playerMovement.x, playerMovement.y, 255/2, 255/2 ,true);
+let player = new Player(playerMovement.x, playerMovement.y, 255/2, 255/2 ,true ,isThrusting);
 player.animate();
 
 gameLoop();
