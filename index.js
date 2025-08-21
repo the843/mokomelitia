@@ -4,7 +4,7 @@ const ctx = gameBoard.getContext("2d") ;
 const BOARD_WIDTH = 1280;
 const BOARD_HEIGHT = 720;
 const images = {};
-
+import {Gun} from './guns.js';
 
 // GAME CONSTANTS //
 var frame = 1 ;
@@ -40,6 +40,13 @@ var sprPlayerflying = (sprFolder + "playerflaying.png");
 var sprSpaceship1 = (sprFolder + "spaceship1.png");
 var sprSpaceship2 = (sprFolder + "spaceship2.png");
 var sprPlayerpic = (sprFolder + "playerpic1.png");
+
+let mouseX = 0;
+let mouseY = 0;
+let isShooting = false;
+// رصاصات //
+let bullets = [];
+
 function loadImages() {
     images.playerFalling = new Image();
     images.playerFalling.src = sprPlayerfalling;
@@ -62,6 +69,7 @@ function loadImages() {
 
 loadImages();
 
+
 var Fuelbox = {
     x: 500,
     y: 300,
@@ -69,9 +77,10 @@ var Fuelbox = {
     height: 30
 };
 
+
 // GAME VARIABLES //
 
-// Player Controller //
+// Player Controller input//
 document.addEventListener('keydown', (event) => {
      keys[event.code] = true;
     if (event.code === 'Space') {
@@ -102,6 +111,39 @@ document.addEventListener('keyup', (event) => {
     }
     keys[event.key] = false;
 });
+gameBoard.addEventListener("mousemove", function(event) {
+    // نجيب موقع الكانفاس فصفحة
+    const rect = gameBoard.getBoundingClientRect();
+    
+    // نحسب الإحداثيات داخل الكانفاس
+    mouseX = event.clientX - rect.left;
+    mouseY = event.clientY - rect.top;
+
+    console.log("Mouse X:", mouseX, "Mouse Y:", mouseY);
+});
+gameBoard.addEventListener("mousedown", function(event) {
+    if (event.button === 0) { // 0 = زر أيسر
+        isShooting = true;
+         // تنادي الفنكشن ديال الطلق
+    }
+});
+
+gameBoard.addEventListener("mouseup", function(event) {
+    if (event.button === 0) {
+        isShooting = false;
+    }
+});
+gameBoard.addEventListener("mousedown", function(event) {
+    if (event.button === 0) { // زر أيسر
+        // فوهة السلاح (مثال: قدام اللاعب شوية)
+        let startX = playerMovement.x + 80;
+        let startY = playerMovement.y + 50;
+
+        bullets.push(new Bullet(startX, startY, mouseX, mouseY));
+    }
+});
+
+// Player Controller input//
           
 // GAME MAP //
 var gameMap = {
@@ -153,6 +195,7 @@ class Player {
         
         
         
+        
        
         playerMovement.vy += gravity;
         
@@ -196,21 +239,50 @@ class Player {
         this.x = playerMovement.x;
         this.y = playerMovement.y;
         
-        if(spaceX < -200 ){
+        if(spaceX < -100 ){
             spaceX = BOARD_WIDTH;
-            this.spaceship = false ;
-            console.log("reset") ;
+            this.spaceship = true ;
+            
             let y = Math.floor((Math.random() * BOARD_HEIGHT /2) + 1);
             let x = Math.floor((Math.random() * BOARD_WIDTH *50) + 1);
             spaceY = y ;
             spaceX = x;
         }
-        spaceX += -5 ;
-        console.log(spaceX);
+        spaceX += -10 ;
+        
+        
         
         requestAnimationFrame(this.animate.bind(this));
     } 
 }
+class Bullet {
+    constructor(x, y, targetX, targetY) {
+        this.x = x;
+        this.y = y;
+        this.width = 8;
+        this.height = 8;
+        this.speed = 10;
+
+        // نحسب الاتجاه نحو الماوس
+        let dx = targetX - x;
+        let dy = targetY - y;
+        let length = Math.sqrt(dx*dx + dy*dy);
+
+        this.vx = (dx / length) * this.speed;
+        this.vy = (dy / length) * this.speed;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+    }
+
+    draw(ctx) {
+        ctx.fillStyle = "yellow";
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+    }
+}
+
 // GAME UX //
 function HelthBar(){
     ctx.fillStyle = 'white';
@@ -236,7 +308,8 @@ function updateGameUI() {
     HelthBar();
     FuelBar();
     
-   
+    
+
     //ctx.fillText(`Position: (${playerMovement.x.toFixed(2)}, ${playerMovement.y.toFixed(2)})`, 10, 90);
     //ctx.fillText(`Position: (${Fuelbox.x.toFixed(2)}, ${Fuelbox.y.toFixed(2)})`, 10, 120);
 }
@@ -248,7 +321,30 @@ function gameLoop() {
         sndLowFuel.play();
     }
     updateGameUI();
+    let myGun = new Gun(playerMovement.x +50, playerMovement.y+50,40,10);
+    
+    myGun.draw(ctx ,mouseX ,mouseY);
+    
+    
+    // تحديث ورسم الرصاصات
+    for (let i = 0; i < bullets.length; i++) {
+        bullets[i].update();
+        bullets[i].draw(ctx);
+
+        // نحذف الرصاصة إذا خرجت من الشاشة
+        if (bullets[i].x < 0 || bullets[i].x > BOARD_WIDTH || 
+            bullets[i].y < 0 || bullets[i].y > BOARD_HEIGHT) {
+            bullets.splice(i, 1);
+            i--;
+        }
+    }
+
+    
+    myGun.draw(ctx ,mouseX ,mouseY);
+    myGun.Aim(ctx, mouseX, mouseY);
     requestAnimationFrame(gameLoop);
+    
+
 }
 // GAME UX //
 let player = new Player(playerMovement.x, playerMovement.y, 255/2, 255/2 ,true ,isThrusting);
